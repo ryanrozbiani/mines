@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0d0f1a">
+<title>💎 Mines</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{--bg:#0d0f1a;--panel:#151828;--tile:#1e2240;--tile-h:#252b50;--blue:#4a9eff;--green:#00e676;--red:#ff3d57;--gold:#ffd54f;--text:#c8d0f0;--muted:#5a6080;}
+html,body{background:var(--bg);min-height:100vh;overscroll-behavior:none;}
+body{font-family:'Share Tech Mono',monospace;color:var(--text);}
+#app{padding:16px;display:flex;flex-direction:column;gap:12px;max-width:1200px;margin:0 auto;
+  padding-bottom:calc(16px + env(safe-area-inset-bottom));
+  padding-top:calc(16px + env(safe-area-inset-top));}
+
+.top-stats{display:flex;gap:8px;flex-wrap:wrap;}
+.stat{background:var(--panel);border:1px solid #2a2f50;border-radius:10px;padding:8px 14px;display:flex;flex-direction:column;align-items:center;flex:1;min-width:80px;}
+.stat.balance{flex:2;}
+.stat-val{font-size:15px;font-weight:600;color:var(--text);white-space:nowrap;}
+.stat-val.green{color:var(--green);}
+.stat-val.red{color:var(--red);}
+.stat-lbl{font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-top:2px;}
+
+.io-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.io-btn{padding:9px 14px;border:none;border-radius:8px;font-family:'Share Tech Mono',monospace;font-weight:700;font-size:11px;letter-spacing:1px;cursor:pointer;transition:.15s;white-space:nowrap;}
+.io-btn.export{background:#1a2a4a;border:1px solid var(--blue);color:var(--blue);}
+.io-btn.export:hover{background:#223366;}
+.io-btn.import{background:#1a1a0a;border:1px solid var(--gold);color:var(--gold);}
+.io-btn.import:hover{background:#2a2510;}
+.io-btn.reset{background:#2a0a0d;border:1px solid var(--red);color:var(--red);}
+.io-btn.reset:hover{background:#3a1015;}
+.io-btn:active{opacity:.7;}
+#file-input{display:none;}
+.save-status{font-size:11px;color:var(--muted);margin-left:auto;}
+.save-status.saved{color:var(--green);}
+
+/* PC: sidebar left, game right */
+.main{display:flex;gap:14px;align-items:flex-start;}
+.sidebar{display:flex;flex-direction:column;gap:10px;flex-shrink:0;width:240px;}
+.game-col{flex:1;display:flex;flex-direction:column;gap:10px;min-width:0;}
+
+.panel{background:var(--panel);border:1px solid #2a2f50;border-radius:12px;padding:14px;}
+.ctrl-label{font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;}
+
+.bet-input-wrap{display:flex;align-items:center;gap:6px;background:#0d0f1a;border:1px solid #2a2f50;border-radius:8px;padding:9px 12px;margin-bottom:8px;}
+.bet-input-wrap span{font-size:14px;color:var(--gold);}
+.bet-input-wrap input{background:none;border:none;outline:none;font-family:'Share Tech Mono',monospace;font-size:16px;color:var(--text);width:100%;min-width:0;}
+.bet-btns{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;}
+.bet-btn{background:var(--tile);border:1px solid #2a2f50;border-radius:7px;padding:8px 2px;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--muted);cursor:pointer;text-align:center;transition:.15s;}
+.bet-btn:hover{background:var(--tile-h);color:var(--text);}
+.bet-btn:active{opacity:.7;}
+
+.grid-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;}
+.gb{background:var(--tile);border:1px solid #2a2f50;border-radius:8px;padding:9px 0;font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--muted);cursor:pointer;text-align:center;transition:.15s;}
+.gb:hover{background:var(--tile-h);color:var(--text);}
+.gb.active{background:#1a2a4a;border-color:var(--blue);color:var(--blue);}
+.gb:active{opacity:.7;}
+
+.mine-row{display:flex;align-items:center;gap:10px;}
+.mine-count{font-size:22px;font-weight:600;color:var(--red);min-width:30px;}
+input[type=range]{flex:1;accent-color:var(--red);height:5px;}
+.mine-risk{font-size:10px;padding:3px 8px;border-radius:5px;font-weight:600;letter-spacing:1px;}
+.risk-low{background:#0a1a0a;color:#00c853;border:1px solid #1a3a1a;}
+.risk-med{background:#1a1200;color:#ffab00;border:1px solid #3a2800;}
+.risk-high{background:#1a0800;color:#ff6d00;border:1px solid #3a1500;}
+.risk-max{background:#1a0000;color:var(--red);border:1px solid #3a0000;}
+
+.mult-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.info-box{border-radius:8px;padding:10px;text-align:center;}
+.info-box.mult{background:#0a1a0a;border:1px solid #1a3a1a;}
+.info-box.pay{background:#1a1000;border:1px solid #3a2500;}
+.info-val{font-size:16px;}
+.info-val.green{color:var(--green);}
+.info-val.gold{color:var(--gold);}
+.info-lbl{font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-top:2px;}
+
+.result-flash{font-size:14px;text-align:center;min-height:20px;letter-spacing:1px;}
+.result-flash.win{color:var(--green);}
+.result-flash.lose{color:var(--red);}
+.btn-start{width:100%;padding:15px;border:none;border-radius:12px;font-family:'Share Tech Mono',monospace;font-weight:700;font-size:16px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:.15s;}
+.btn-start.start{background:#00c853;color:#001a0a;}
+.btn-start.start:hover{filter:brightness(1.1);}
+.btn-start.cashout{background:var(--gold);color:#1a0d00;}
+.btn-start.cashout:hover{filter:brightness(1.05);}
+.btn-start:active{opacity:.85;transform:scale(0.98);}
+
+.game-area{background:var(--panel);border:1px solid #2a2f50;border-radius:12px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:12px;}
+.progress{width:100%;height:4px;background:#1a1f35;border-radius:2px;overflow:hidden;}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--green));border-radius:2px;transition:width .3s;}
+.grid{display:grid;gap:7px;}
+.tile{background:var(--tile);border:1px solid #252b50;border-radius:9px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:0;transition:background .1s,transform .1s;touch-action:manipulation;user-select:none;-webkit-user-select:none;}
+.tile:hover:not(.revealed):not(.dead){background:var(--tile-h);border-color:#3a4070;transform:scale(1.05);}
+.tile:active:not(.revealed):not(.dead){background:var(--tile-h);}
+.tile.revealed{background:#0d1f0d;border-color:#1a4a1a;cursor:default;}
+.tile.revealed .icon{font-size:26px;animation:popIn .2s cubic-bezier(.17,.67,.35,1.3);}
+.tile.dead{background:#2a0a0d;border-color:#6a1a20;cursor:default;animation:shake .3s;}
+.tile.dead .icon{font-size:26px;}
+.tile.safe-reveal{background:#0d1a2a;border-color:#1a3a5a;cursor:default;}
+.tile.safe-reveal .icon{font-size:20px;opacity:.35;}
+@keyframes popIn{0%{transform:scale(0);opacity:0}80%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.icon{font-size:0;}
+.status-bar{font-size:12px;color:var(--muted);text-align:center;min-height:16px;letter-spacing:.5px;}
+.status-bar.win{color:var(--green);}
+.status-bar.lose{color:var(--red);}
+
+.history-panel{background:var(--panel);border:1px solid #2a2f50;border-radius:12px;padding:12px;max-height:200px;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.history-title{font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;}
+.history-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid #1a1f35;font-size:11px;gap:8px;}
+.history-row:last-child{border-bottom:none;}
+.h-win{color:var(--green);}
+.h-lose{color:var(--red);}
+
+/* MOBILE: stack vertically */
+@media(max-width:640px){
+  #app{padding:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom));padding-top:calc(10px + env(safe-area-inset-top));gap:10px;}
+  .stat{min-width:calc(50% - 4px);flex:none;}
+  .stat.balance{min-width:100%;flex:none;}
+  .main{flex-direction:column;}
+  .sidebar{width:100%;}
+  .bet-btns{grid-template-columns:repeat(4,1fr);}
+  .save-status{font-size:10px;}
+  .io-btn{font-size:10px;padding:9px 8px;}
+  .tile.revealed .icon,.tile.dead .icon{font-size:20px;}
+  .tile.safe-reveal .icon{font-size:16px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="top-stats">
+    <div class="stat balance"><span class="stat-val" id="stat-balance">$1,000,000</span><span class="stat-lbl">Balance</span></div>
+    <div class="stat"><span class="stat-val" id="stat-pnl">$0</span><span class="stat-lbl">Total P&L</span></div>
+    <div class="stat"><span class="stat-val" id="stat-streak">0</span><span class="stat-lbl">Streak</span></div>
+    <div class="stat"><span class="stat-val" id="stat-best">0</span><span class="stat-lbl">Best</span></div>
+    <div class="stat"><span class="stat-val" id="stat-games">0</span><span class="stat-lbl">Games</span></div>
+  </div>
+
+  <div class="io-bar">
+    <button class="io-btn export" onclick="exportSave()">⬇ EXPORT</button>
+    <label class="io-btn import" for="file-input">⬆ IMPORT</label>
+    <input type="file" id="file-input" accept=".json" onchange="importSave(event)">
+    <button class="io-btn reset" onclick="confirmReset()">✕ RESET</button>
+    <span class="save-status" id="save-status">No save loaded</span>
+  </div>
+
+  <div class="main">
+    <div class="sidebar">
+
+      <div class="panel">
+        <div class="ctrl-label">Bet Amount</div>
+        <div class="bet-input-wrap"><span>$</span><input type="number" id="bet-input" value="30000" min="1" inputmode="numeric" oninput="updateUI()"></div>
+        <div class="bet-btns">
+          <button class="bet-btn" onclick="setBet(1000)">$1K</button>
+          <button class="bet-btn" onclick="setBet(10000)">$10K</button>
+          <button class="bet-btn" onclick="setBet(30000)">$30K</button>
+          <button class="bet-btn" onclick="setBet(1000000)">$1M</button>
+          <button class="bet-btn" onclick="setBet(1000000000)">$1B</button>
+          <button class="bet-btn" onclick="setBet(100000000000)">$100B</button>
+          <button class="bet-btn" onclick="setBet(1000000000000)">$1T</button>
+          <button class="bet-btn" onclick="setBet(1000000000000000)">$1Q</button>
+          <button class="bet-btn" onclick="halfBet()">1/2</button>
+          <button class="bet-btn" onclick="doubleBet()">2x</button>
+          <button class="bet-btn" onclick="maxBet()">MAX</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="ctrl-label">Grid Size</div>
+        <div class="grid-btns">
+          <button class="gb active" id="gb-25" onclick="setGrid(25,this)">5x5</button>
+          <button class="gb" id="gb-36" onclick="setGrid(36,this)">6x6</button>
+          <button class="gb" id="gb-49" onclick="setGrid(49,this)">7x7</button>
+          <button class="gb" id="gb-64" onclick="setGrid(64,this)">8x8</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="ctrl-label" style="display:flex;align-items:center;gap:8px;">Mines <span id="risk-badge" class="mine-risk risk-low">LOW</span></div>
+        <div class="mine-row">
+          <span class="mine-count" id="mine-disp">5</span>
+          <input type="range" id="mine-slider" min="1" max="20" value="5" oninput="setMines(this.value)">
+        </div>
+        <div style="margin-top:10px;">
+          <div class="mult-row">
+            <div class="info-box mult"><div class="info-val green" id="mult-val">1.00x</div><div class="info-lbl">multiplier</div></div>
+            <div class="info-box pay"><div class="info-val gold" id="payout-val">$30K</div><div class="info-lbl">payout</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="result-flash" id="result-flash"></div>
+      <button class="btn-start start" id="main-btn" onclick="mainAction()">START</button>
+
+    </div>
+
+    <div class="game-col">
+      <div class="game-area">
+        <div class="progress"><div class="progress-fill" id="progress" style="width:0%"></div></div>
+        <div class="grid" id="grid"></div>
+        <div class="status-bar" id="status">Set your bet and start.</div>
+      </div>
+      <div class="history-panel">
+        <div class="history-title">Game History</div>
+        <div id="history-list"><span style="color:var(--muted);font-size:11px;">No games yet.</span></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script>
+let balance=1000000,totalPnl=0,gridSize=25,cols=5,mineCount=5;
+let mines=new Set(),revealed=new Set(),gameActive=false,gameOver=false;
+let streak=0,games=0,bestStreak=0,gameHistory=[];
+
+function getBet(){return Math.max(1,parseInt(document.getElementById('bet-input').value)||30000);}
+function setBet(v){if(gameActive)return;document.getElementById('bet-input').value=v;updateUI();}
+function halfBet(){if(gameActive)return;setBet(Math.max(1,Math.floor(getBet()/2)));}
+function doubleBet(){if(gameActive)return;setBet(getBet()*2);}
+function maxBet(){if(gameActive)return;setBet(balance);}
+
+function fmt(n){
+  const abs=Math.abs(n);
+  const tiers=[[1e18,'Qt'],[1e15,'Q'],[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'K']];
+  const found=tiers.find(([v])=>abs>=v);
+  const s=found?'$'+(abs/found[0]).toFixed(2)+found[1]:'$'+Math.round(abs);
+  return n<0?'-'+s:s;
+}
+
+function getMult(r){
+  const count=r===undefined?revealed.size:r;
+  if(count===0)return 1;
+  let mult=1;
+  for(let i=0;i<count;i++)mult*=(gridSize-i)/(gridSize-mineCount-i);
+  const densityBonus=1+(mineCount/gridSize)*2.5;
+  return Math.max(1,parseFloat((mult*densityBonus).toFixed(4)));
+}
+
+function getRiskLabel(){
+  const p=mineCount/gridSize;
+  if(p<0.15)return['LOW','risk-low'];
+  if(p<0.30)return['MED','risk-med'];
+  if(p<0.50)return['HIGH','risk-high'];
+  return['EXTREME','risk-max'];
+}
+
+function updateStats(){
+  document.getElementById('stat-balance').textContent=fmt(balance);
+  document.getElementById('stat-streak').textContent=streak;
+  document.getElementById('stat-best').textContent=bestStreak;
+  document.getElementById('stat-games').textContent=games;
+  const pnlEl=document.getElementById('stat-pnl');
+  pnlEl.textContent=(totalPnl>=0?'+':'')+fmt(totalPnl);
+  pnlEl.className='stat-val '+(totalPnl>=0?'green':'red');
+}
+
+function updateUI(){
+  const bet=getBet();
+  const showMult=gameActive?getMult():parseFloat((1+(mineCount/(gridSize-mineCount))*(1+mineCount/gridSize*2)).toFixed(2));
+  document.getElementById('mult-val').textContent=(gameActive?getMult().toFixed(2):showMult.toFixed(2))+'x';
+  document.getElementById('payout-val').textContent=fmt(bet*(gameActive?getMult():showMult));
+  updateStats();
+  const[label,cls]=getRiskLabel();
+  const badge=document.getElementById('risk-badge');
+  badge.textContent=label;badge.className='mine-risk '+cls;
+}
+
+function setGrid(n,el){
+  if(gameActive)return;
+  gridSize=n;cols=Math.round(Math.sqrt(n));
+  document.querySelectorAll('.gb').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  const max=Math.max(1,Math.floor(n*0.75));
+  const slider=document.getElementById('mine-slider');
+  slider.max=max;
+  if(mineCount>max){mineCount=max;slider.value=max;document.getElementById('mine-disp').textContent=max;}
+  buildGrid();updateUI();
+}
+
+function setMines(v){
+  if(gameActive)return;
+  mineCount=parseInt(v);
+  document.getElementById('mine-disp').textContent=v;
+  updateUI();
+}
+
+function buildGrid(){
+  const g=document.getElementById('grid');
+  const isMobile=window.innerWidth<=640;
+  let avail;
+  if(isMobile){
+    avail=Math.min(window.innerWidth-44,420);
+  }else{
+    const gc=document.querySelector('.game-col');
+    avail=gc?Math.min(gc.offsetWidth-32,680):500;
+  }
+  const tileSize=Math.floor((avail-(cols-1)*7)/cols);
+  g.style.gridTemplateColumns=`repeat(${cols},${tileSize}px)`;
+  g.innerHTML='';
+  for(let i=0;i<gridSize;i++){
+    const t=document.createElement('div');
+    t.className='tile';
+    t.style.width=t.style.height=tileSize+'px';
+    t.innerHTML='<span class="icon"></span>';
+    t.addEventListener('touchend',(e)=>{e.preventDefault();clickTile(i);},{passive:false});
+    t.onclick=()=>clickTile(i);
+    g.appendChild(t);
+  }
+}
+
+function addHistory(result,bet,mult,diamonds){
+  const entry={result,bet,mult,diamonds,pnl:result==='win'?Math.round(bet*mult-bet):-bet,ts:new Date().toLocaleTimeString()};
+  gameHistory.unshift(entry);
+  if(gameHistory.length>50)gameHistory.pop();
+  renderHistory();
+}
+
+function renderHistory(){
+  const el=document.getElementById('history-list');
+  if(!gameHistory.length){el.innerHTML='<span style="color:var(--muted);font-size:11px;">No games yet.</span>';return;}
+  el.innerHTML=gameHistory.slice(0,20).map(h=>`
+    <div class="history-row">
+      <span class="${h.result==='win'?'h-win':'h-lose'}">${h.result==='win'?'WIN':'LOSS'}</span>
+      <span style="color:var(--muted)">${fmt(h.bet)} · ${h.mult.toFixed(2)}x · ${h.diamonds}💎</span>
+      <span class="${h.pnl>=0?'h-win':'h-lose'}">${h.pnl>=0?'+':''}${fmt(h.pnl)}</span>
+      <span style="color:var(--muted);font-size:10px;">${h.ts}</span>
+    </div>`).join('');
+}
+
+function flashResult(text,type){
+  const el=document.getElementById('result-flash');
+  el.textContent=text;el.className='result-flash '+type;
+  setTimeout(()=>{el.textContent='';el.className='result-flash';},3000);
+}
+
+function lockControls(lock){
+  document.querySelectorAll('.gb').forEach(b=>b.style.pointerEvents=lock?'none':'');
+  document.getElementById('mine-slider').disabled=lock;
+  document.getElementById('bet-input').disabled=lock;
+  document.querySelectorAll('.bet-btn').forEach(b=>b.style.pointerEvents=lock?'none':'');
+}
+
+function getState(){return{balance,totalPnl,gridSize,mineCount,streak,games,bestStreak,gameHistory,bet:getBet(),savedAt:new Date().toISOString()};}
+
+function doExport(){
+  const data=JSON.stringify(getState(),null,2);
+  const blob=new Blob([data],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  const d=new Date();
+  a.download=`mines-save-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.json`;
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function exportSave(){doExport();setSaveStatus('✓ Exported','saved');}
+
+function importSave(e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const s=JSON.parse(ev.target.result);
+      balance=s.balance||1000000;totalPnl=s.totalPnl||0;
+      gridSize=s.gridSize||25;cols=Math.round(Math.sqrt(gridSize));
+      mineCount=s.mineCount||5;streak=s.streak||0;games=s.games||0;
+      bestStreak=s.bestStreak||0;gameHistory=s.gameHistory||[];
+      if(s.bet)document.getElementById('bet-input').value=s.bet;
+      document.getElementById('mine-slider').value=mineCount;
+      document.getElementById('mine-disp').textContent=mineCount;
+      document.querySelectorAll('.gb').forEach(b=>b.classList.remove('active'));
+      const gb=document.getElementById('gb-'+gridSize);if(gb)gb.classList.add('active');
+      renderHistory();buildGrid();updateUI();
+      setSaveStatus('✓ Loaded: '+(s.savedAt?new Date(s.savedAt).toLocaleDateString():'file'),'saved');
+    }catch(err){setSaveStatus('✗ Invalid file','');}
+  };
+  reader.readAsText(file);e.target.value='';
+}
+
+function confirmReset(){
+  if(confirm('Export save before reset?')){doExport();}
+  if(confirm('Reset all progress? Cannot be undone.')){
+    balance=1000000;totalPnl=0;streak=0;games=0;bestStreak=0;gameHistory=[];
+    document.getElementById('bet-input').value=30000;
+    renderHistory();buildGrid();updateUI();setSaveStatus('Reset','');
+  }
+}
+
+function setSaveStatus(msg,cls){
+  const el=document.getElementById('save-status');
+  el.textContent=msg;el.className='save-status '+(cls||'');
+}
+
+window.addEventListener('beforeunload',function(e){
+  if(games>0){doExport();e.preventDefault();e.returnValue='Session auto-saved.';}
+});
+
+let resizeTimer;
+window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>buildGrid(),100);});
+
+function endGame(won,bet,mult,diamonds){
+  gameActive=false;gameOver=true;
+  document.getElementById('main-btn').className='btn-start start';
+  document.getElementById('main-btn').textContent='PLAY AGAIN';
+  lockControls(false);
+  addHistory(won?'win':'loss',bet,won?mult:1,diamonds);
+  setSaveStatus('Unsaved changes','');
+}
+
+function startGame(){
+  const bet=getBet();
+  if(bet>balance){document.getElementById('status').textContent='Insufficient balance.';return;}
+  mines=new Set();revealed=new Set();
+  gameActive=true;gameOver=false;
+  balance-=bet;totalPnl-=bet;
+  while(mines.size<mineCount)mines.add(Math.floor(Math.random()*gridSize));
+  document.querySelectorAll('.tile').forEach(t=>{t.className='tile';t.querySelector('.icon').textContent='';});
+  document.getElementById('main-btn').className='btn-start cashout';
+  document.getElementById('main-btn').textContent='CASH OUT';
+  document.getElementById('status').className='status-bar';
+  document.getElementById('status').textContent='Find diamonds, avoid mines!';
+  document.getElementById('progress').style.width='0%';
+  document.getElementById('result-flash').textContent='';
+  lockControls(true);games++;updateUI();
+}
+
+function clickTile(i){
+  if(!gameActive||gameOver||revealed.has(i))return;
+  const bet=getBet();
+  const tiles=document.querySelectorAll('.tile');
+  if(mines.has(i)){
+    tiles[i].className='tile dead';tiles[i].querySelector('.icon').textContent='💣';
+    mines.forEach(m=>{if(m!==i){tiles[m].className='tile dead';tiles[m].querySelector('.icon').textContent='💣';}});
+    streak=0;
+    document.getElementById('status').className='status-bar lose';
+    document.getElementById('status').textContent='BOOM! Mine hit.';
+    document.getElementById('progress').style.width='0%';
+    flashResult('-'+fmt(bet),'lose');
+    endGame(false,bet,1,revealed.size);updateUI();
+  }else{
+    revealed.add(i);
+    tiles[i].className='tile revealed';tiles[i].querySelector('.icon').textContent='💎';
+    const safe=gridSize-mineCount;
+    document.getElementById('progress').style.width=Math.round((revealed.size/safe)*100)+'%';
+    updateUI();
+    if(revealed.size===safe){
+      const mult=getMult();const payout=bet*mult;
+      balance+=payout;totalPnl+=payout;
+      streak++;if(streak>bestStreak)bestStreak=streak;
+      document.getElementById('status').className='status-bar win';
+      document.getElementById('status').textContent='PERFECT CLEAR!';
+      flashResult('+'+fmt(payout-bet),'win');
+      endGame(true,bet,mult,revealed.size);updateUI();
+    }
+  }
+}
+
+function cashOut(){
+  if(!gameActive||revealed.size===0){document.getElementById('status').textContent='Reveal a tile first.';return;}
+  const bet=getBet();const mult=getMult();const payout=bet*mult;
+  balance+=payout;totalPnl+=payout;
+  mines.forEach(m=>{const mt=document.querySelectorAll('.tile')[m];mt.className='tile safe-reveal';mt.querySelector('.icon').textContent='💣';});
+  streak++;if(streak>bestStreak)bestStreak=streak;
+  document.getElementById('status').className='status-bar win';
+  document.getElementById('status').textContent=`Cashed out ${mult.toFixed(2)}x — ${revealed.size} diamonds.`;
+  flashResult('+'+fmt(payout-bet),'win');
+  endGame(true,bet,mult,revealed.size);updateUI();
+}
+
+function mainAction(){if(gameActive)cashOut();else{buildGrid();startGame();}}
+
+buildGrid();updateUI();
+</script>
+</body>
+</html>
